@@ -1,0 +1,12 @@
+node_modules/
+lib/stale/
+lib/runtime/
+deploy/
+.cache/
+.scan-results/
+*.log
+
+# Your settings and credentials — never commit
+demo.env
+.npmrc
+.jfrog/

@@ -1,0 +1,24 @@
+{
+  "name": "jas-npm-demo",
+  "version": "1.0.0",
+  "description": "Synthetic npm app for JFrog Advanced Security demos (SCA, Contextual Analysis, SAST, Secrets, IaC). DO NOT use in production.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "setup": "./setup.sh",
+    "demo": "./demo.sh ide",
+    "demo:ide": "./demo.sh ide",
+    "demo:source": "./demo-source.sh",
+    "demo:docker": "./demo-docker.sh",
+    "secrets:contrast": "./demo-secrets-contrast.sh",
+    "demo:sca": "./demo.sh sca",
+    "demo:full": "./demo.sh audit"
+  },
+  "dependencies": {
+    "axios": "0.21.1",
+    "express": "4.17.1",
+    "lodash": "4.17.20"
+  },
+  "private": true,
+  "license": "UNLICENSED"
+}

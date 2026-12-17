@@ -1,0 +1,4 @@
+{
+  "jfrog.logLevel": "info",
+  "jfrog.excludeDevDependencies": false
+}

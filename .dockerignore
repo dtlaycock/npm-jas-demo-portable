@@ -1,0 +1,16 @@
+.git
+.gitignore
+.jfrog
+.vscode
+.scan-results
+.cache
+node_modules
+lib
+deploy
+docs
+*.md
+*.sh
+*.log
+demo.env
+demo.env.example
+.npmrc
