@@ -47,5 +47,5 @@ echo "Setup complete."
 echo
 echo "Next steps:"
 echo "  • VS Code:  code .   then JFrog tab → sign in to $JFROG_PLATFORM_URL → Scan   (see IDE-WALKTHROUGH.md)"
-echo "  • CLI:      ./demo-source.sh        (guided jf audit walkthrough)"
-echo "  • Container: ./demo-docker.sh       (needs Docker; set DOCKER_REPO in demo.env)"
+echo "  • CLI:      ./demo-source.sh        (menu of jf audit scans)"
+echo "  • Container: ./demo-docker.sh       (menu; needs Docker; set DOCKER_REPO in demo.env)"

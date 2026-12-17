@@ -79,7 +79,7 @@ Open **`src/config.js`**: a Stripe URL with embedded credentials, an AWS secret 
 **Shift-right contrast** (needs Docker):
 
 ```bash
-./demo-docker.sh              # build + scan the image
+./demo-docker.sh build secrets   # build the image and scan it for secrets
 ./demo-secrets-contrast.sh    # source scan vs container scan
 ```
 
@@ -96,7 +96,7 @@ Open **`infra/main.tf`**: public S3 ACL, `0.0.0.0/0` security group, publicly ac
 
 ### 8. CI view and container artifact (optional, 3 min)
 
-If you ran `./demo-docker.sh` (with the push step):
+If you pushed the image (`./demo-docker.sh push`):
 
 1. Switch the JFrog panel to **CI** mode.
 2. Select the build named `jas-npm-demo` (or whatever you set as `BUILD_NAME`; configure `jfrog.view.ciIntegration.buildNamePattern` if needed).

@@ -30,8 +30,8 @@ cp demo.env.example demo.env
 
 # 3. Try it
 code .                 # VS Code → JFrog tab → sign in → Scan   (IDE-WALKTHROUGH.md)
-./demo-source.sh       # guided CLI scan: SCA, SAST, Secrets, IaC
-./demo-docker.sh       # build, scan and push the container image
+./demo-source.sh       # menu: pick SCA, SAST, Secrets or IaC (or all)
+./demo-docker.sh       # menu: build, scan and push the container image
 ```
 
 ## Configuration (`demo.env`)
@@ -46,7 +46,9 @@ code .                 # VS Code → JFrog tab → sign in → Scan   (IDE-WALKT
 | `DOCKER_REGISTRY_HOST` | Registry host if it differs from your platform host. |
 | `DOCKER_IMAGE` | Full image reference — overrides everything above. Use for the Docker *subdomain* access method, e.g. `my-docker-local.acme.jfrog.io/jas-npm-demo:1.0.0`. |
 | `JF_PROJECT` | Optional JFrog Project key so Xray evaluates policy violations for it. |
+| `DOCKER_CA_CERT_FILE` | Optional: your organization's root CA (PEM) if your network inspects TLS and `docker build` fails with `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. |
 | `DOCKER_NPM_REGISTRY`, `DOCKER_NPMRC_FILE` | Optional: make `docker build` fetch npm packages from your Artifactory instead of the public registry. |
+| `DOCKER_DEPS_FROM_HOST` | Optional: set to `1` to copy the `node_modules` from `./setup.sh` into the image instead of running `npm ci` inside the build. |
 
 The resulting image reference is `<registry host>/<DOCKER_REPO>/<IMAGE_NAME>:<IMAGE_TAG>`.
 
@@ -81,7 +83,19 @@ For container pushes, Docker itself must be logged in to the registry: `docker l
 
 **VS Code (recommended).** Follow [IDE-WALKTHROUGH.md](IDE-WALKTHROUGH.md). Run `./setup.sh` first so `node_modules` exists; the extension needs it to build the dependency tree.
 
-**CLI.** `./demo-source.sh` walks through each scanner with pauses (`DEMO_NO_PAUSE=1` to skip them). One-shot variants:
+**CLI.** `./demo-source.sh` shows a menu of scans. Pick one, read the results, pick another, or `q` to quit:
+
+```
+1) sca       SCA + Contextual Analysis (lodash/axios CVEs with applicability)
+2) sca-noca  SCA without Contextual Analysis (compare the noise)
+3) sast      SAST (first-party code in src/app.js)
+4) secrets   Secrets (src/config.js)
+5) iac       IaC (infra/main.tf)
+6) full      Full scan: SCA + SAST + Secrets + IaC in one run
+a) all       Every step above, in order, pausing between them
+```
+
+Skip the menu by naming the scans (keys or numbers): `./demo-source.sh sast secrets`. `./demo-source.sh all` runs everything with a pause between scans, and `DEMO_NO_PAUSE=1 ./demo-source.sh` runs everything without prompts. The same arguments work through the entry point: `./demo.sh source sast`. One-shot variants:
 
 ```bash
 ./demo.sh audit    # SCA + Contextual Analysis + SAST + Secrets + IaC
@@ -93,16 +107,18 @@ Or call the JFrog CLI directly (`--fail=false` keeps the exit code at 0 so findi
 ```bash
 jf audit --npm --sca --vuln --fail=false                            # SCA + Contextual Analysis
 jf audit --npm --sca --without-contextual-analysis --vuln --fail=false   # same, without CA — compare the noise
-jf audit --npm --sast --fail=false                                  # SAST
-jf audit --npm --secrets --fail=false                               # Secrets
-jf audit --npm --secrets --validate-secrets --fail=false            # + live token validation
-jf audit --npm --iac --fail=false                                   # IaC
-jf audit --npm --sast --format=sarif --fail=false                   # SARIF output
+jf audit --npm --sast --vuln --fail=false                           # SAST
+jf audit --npm --secrets --vuln --fail=false                        # Secrets
+jf audit --npm --secrets --validate-secrets --vuln --fail=false     # + live token validation
+jf audit --npm --iac --vuln --fail=false                            # IaC
+jf audit --npm --sast --vuln --format=sarif --fail=false            # SARIF output
 ```
+
+`--vuln` prints the findings themselves. It matters once `JF_PROJECT` is set: `--project` switches the command to policy violations, and Xray violations only cover CVEs, licenses, and operational risk. SAST, secrets, and IaC still run, but their results are omitted unless `--vuln` is set. The closing note that those types "are NOT supported by this audit" refers to violations, and it still appears on a full scan that printed the findings above it.
 
 Add `--server-id=<id>` if you have more than one JFrog CLI server and `--project=<key>` to evaluate a JFrog Project's policies.
 
-**Container.** `./demo-docker.sh` builds the image (dependencies are installed inside the build; no local `node_modules` needed), runs `jf docker scan`, and pushes with `jf docker push`. Use `SKIP_PUSH=1` to scan without pushing. Then run `./demo-secrets-contrast.sh` for the source-vs-container secrets comparison. For results in the Platform UI, make sure Xray indexes your Docker repository.
+**Container.** `./demo-docker.sh` offers a menu too: `build`, `secrets`, `sca`, `sca-noca` and `push` (name them directly, e.g. `./demo-docker.sh build secrets`, or use `all`). Scan steps build the image first if it isn't there yet. The build installs dependencies inside the image, so no local `node_modules` is needed, and it fails with instructions if the install doesn't complete. Scans use `jf docker scan`; `push` uses `jf docker push`. Use `SKIP_PUSH=1` to skip the push in `all` runs. Then run `./demo-secrets-contrast.sh` for the source-vs-container secrets comparison. For results in the Platform UI, make sure Xray indexes your Docker repository.
 
 If you build for a different CPU architecture than your machine (for example Apple Silicon building for amd64 clusters), set `DOCKER_DEFAULT_PLATFORM=linux/amd64` before running.
 
@@ -114,10 +130,11 @@ If you build for a different CPU architecture than your machine (for example App
 | `Cannot reach Artifactory` | Check VPN/SSO, then `jf rt ping --server-id=<id>`. |
 | `Repository '…' was not found` | Check the repo key in `demo.env`; `jf rt curl /api/repositories` lists what you can see. |
 | `jf npm install` fails with 401/403 | Your user needs read access to the npm repo. Verify with `jf rt ping`; re-run `jf c add --overwrite` with a fresh token. |
+| `download was blocked by jfrog packages curation service` | If you are also testing Curation you can add a waiver (run `jf ca` and type y when prompted). If you can't add a waiver you can skip setup.sh and just run `npm ci --registry=https://registry.npmjs.org/` |
 | No findings / scanners missing | Confirm the instance has the Advanced Security entitlement. The first scan downloads the analyzers and can take a minute. |
 | Analyzer download blocked | Allow `releases.jfrog.io`, or point the tooling at a remote repo that proxies it: `JFROG_CLI_RELEASES_REPO` for the CLI, `jfrog.externalResourcesRepository` for the VS Code extension. |
 | `jf docker push` fails | `docker login <registry host>` first; check `DOCKER_REPO` / `DOCKER_IMAGE`. |
-| `docker build` can't reach npmjs | Set `DOCKER_NPM_REGISTRY` (and `DOCKER_NPMRC_FILE` for auth) in `demo.env`. |
+| `docker build` stops with "npm could not install the dependencies" | The build log above it usually says why. `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` means your network inspects TLS: set `DOCKER_CA_CERT_FILE` to your organization's root CA in `demo.env`. If the registry is unreachable, set `DOCKER_NPM_REGISTRY` (and `DOCKER_NPMRC_FILE` for auth). Or set `DOCKER_DEPS_FROM_HOST=1` to reuse the `node_modules` from `./setup.sh`. |
 | Secrets scan reports nothing | JFrog scanners skip paths containing words like `test`. Don't keep this folder under a directory such as `~/testing/` or `/tmp/my-test/`; use a neutral path like `~/jas-npm-demo-portable`. |
 | Many *Not Covered* CVEs | Normal for newer CVEs — see the status table in the walkthrough. |
 
@@ -132,8 +149,8 @@ If you build for a different CPU architecture than your machine (for example App
 ```
 setup.sh                   check prerequisites, bind npm repo, install deps
 demo.sh                    entry point (ide | source | docker | audit | sca | all)
-demo-source.sh             guided jf audit walkthrough
-demo-docker.sh             build, scan, push the image
+demo-source.sh             menu of jf audit scans
+demo-docker.sh             menu: build, scan, push the image
 demo-secrets-contrast.sh   source vs container secrets
 demo.env.example           your settings (copy to demo.env)
 IDE-WALKTHROUGH.md         VS Code walkthrough

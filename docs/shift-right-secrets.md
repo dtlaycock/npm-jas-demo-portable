@@ -16,7 +16,7 @@ The files are generated during `docker build` by `scripts/write-stale-build-cach
 ## Show it
 
 ```bash
-./demo-docker.sh              # build + scan (+ push)
+./demo-docker.sh              # menu: build, scan, push
 ./demo-secrets-contrast.sh    # side-by-side source vs container
 ```
 

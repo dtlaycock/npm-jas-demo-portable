@@ -4,7 +4,6 @@
 .vscode
 .scan-results
 .cache
-node_modules
 lib
 deploy
 docs

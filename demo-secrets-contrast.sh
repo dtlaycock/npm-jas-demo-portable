@@ -32,7 +32,7 @@ echo "── 1. Source scan (what the IDE sees) ──"
 echo "    Expect: secrets in src/config.js"
 echo "    Expect NO: GitHub token under $RUNTIME_DIR/ (image-only)"
 echo
-jf audit --npm --secrets --server-id="$JF_SERVER_ID" --fail=false ${PROJECT_ARGS[@]+"${PROJECT_ARGS[@]}"}
+jf audit --npm --secrets --vuln --server-id="$JF_SERVER_ID" --fail=false ${PROJECT_ARGS[@]+"${PROJECT_ARGS[@]}"}
 
 echo
 echo "── Preflight: image-only secrets under /app/$RUNTIME_DIR ──"
@@ -47,4 +47,4 @@ echo "── 2. Container scan (what you ship) ──"
 echo "    Expect: src/config.js secrets PLUS a GitHub token in /app/$RUNTIME_DIR/"
 echo "    (look for it in embedded-auth.cfg and/or stale-deploy.compiled)"
 echo
-jf docker scan "$IMAGE" --secrets --server-id="$JF_SERVER_ID" --fail=false ${PROJECT_ARGS[@]+"${PROJECT_ARGS[@]}"}
+jf docker scan "$IMAGE" --secrets --vuln --server-id="$JF_SERVER_ID" --fail=false ${PROJECT_ARGS[@]+"${PROJECT_ARGS[@]}"}
